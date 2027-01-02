@@ -35,6 +35,9 @@ describe("FileField", () => {
 				<FileField.Root name="documents">
 					<FileField.HiddenInput name="images" />
 				</FileField.Root>
+				<FileField.Root name="documents">
+					<FileField.HiddenInput name={undefined} />
+				</FileField.Root>
 				<FileField.Root>
 					<FileField.HiddenInput />
 				</FileField.Root>
@@ -45,7 +48,7 @@ describe("FileField", () => {
 			input.getAttribute("name"),
 		);
 
-		expect(names).toEqual(["documents", "images", null]);
+		expect(names).toEqual(["documents", "images", "documents", null]);
 	});
 
 	it("does not render its own options as attributes on the root", () => {
