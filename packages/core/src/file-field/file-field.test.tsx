@@ -1,7 +1,7 @@
 import { captureReactivityDiagnostics } from "@kobalte/tests";
 import { fireEvent, render } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
-import { createSignal, flush } from "solid-js";
+import { createSignal, flush, useContext } from "solid-js";
 
 import * as FileField from ".";
 
@@ -24,6 +24,31 @@ describe("FileField", () => {
 		expect(input.id).not.toBe(root.id);
 		expect(label.getAttribute("for")).toBe(input.id);
 		expect(container.querySelectorAll(`[id="${input.id}"]`).length).toBe(1);
+	});
+
+	it("names the hidden input after the 'name' of the root", () => {
+		const { container } = render(() => (
+			<>
+				<FileField.Root name="documents">
+					<FileField.HiddenInput />
+				</FileField.Root>
+				<FileField.Root name="documents">
+					<FileField.HiddenInput name="images" />
+				</FileField.Root>
+				<FileField.Root name="documents">
+					<FileField.HiddenInput name={undefined} />
+				</FileField.Root>
+				<FileField.Root>
+					<FileField.HiddenInput />
+				</FileField.Root>
+			</>
+		));
+
+		const names = [...container.querySelectorAll("input")].map((input) =>
+			input.getAttribute("name"),
+		);
+
+		expect(names).toEqual(["documents", "images", "documents", null]);
 	});
 
 	it("does not render its own options as attributes on the root", () => {
@@ -371,6 +396,48 @@ describe("FileField", () => {
 			URL.createObjectURL = createObjectURL;
 			URL.revokeObjectURL = revokeObjectURL;
 		}
+	});
+
+	it("keeps all the rejected files of a single file field in the context", () => {
+		const a = new File(["a"], "a.txt", { type: "text/plain" });
+		const b = new File(["b"], "b.txt", { type: "text/plain" });
+		const image = new File(["c"], "c.png", { type: "image/png" });
+
+		const RejectedFiles = () => {
+			const context = useContext(FileField.Context);
+			return (
+				<output data-testid="rejected">
+					{context?.rejectedFiles
+						.map(({ file, errors }) => `${file.name} ${errors.join(" ")}`)
+						.join(", ")}
+				</output>
+			);
+		};
+
+		const { getByTestId } = render(() => (
+			<FileField.Root accept="text/plain">
+				<FileField.Dropzone data-testid="dropzone" />
+				<FileField.HiddenInput />
+				<RejectedFiles />
+			</FileField.Root>
+		));
+
+		const drop = (files: File[]) => {
+			fireEvent.drop(getByTestId("dropzone"), {
+				dataTransfer: { types: ["Files"], files },
+			});
+			flush();
+		};
+		const rejected = () => getByTestId("rejected").textContent;
+
+		drop([image]);
+		expect(rejected()).toBe("c.png FILE_INVALID_TYPE");
+
+		drop([a, b]);
+		expect(rejected()).toBe("a.txt TOO_MANY_FILES, b.txt TOO_MANY_FILES");
+
+		drop([a]);
+		expect(rejected()).toBe("");
 	});
 
 	describe("files held by the hidden input", () => {

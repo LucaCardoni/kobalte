@@ -172,7 +172,6 @@ export function FileField<T extends ValidComponent = "div">(
 				...prevAcceptedFiles,
 				...uploadAcceptedFiles,
 			]);
-			setRejectedFilesState(() => rejectedFiles);
 		} else {
 			setInputFiles(acceptedFiles.length === 1 ? acceptedFiles : listedFiles);
 			if (acceptedFiles.length > 0 && acceptedFiles.length === 1) {
@@ -180,11 +179,9 @@ export function FileField<T extends ValidComponent = "div">(
 					URL.revokeObjectURL(prevFile.source);
 				}
 				setAcceptedFilesState(() => [uploadAcceptedFiles[0]]);
-				setRejectedFilesState(() => rejectedFiles);
-			} else if (rejectedFiles.length > 0 && rejectedFiles.length === 1) {
-				setRejectedFilesState(() => rejectedFiles);
 			}
 		}
+		setRejectedFilesState(() => rejectedFiles);
 
 		// trigger on file accept
 		mergedProps.onFileAccept?.(acceptedFiles);
@@ -269,6 +266,7 @@ export function FileField<T extends ValidComponent = "div">(
 
 	const context: FileFieldContextValue = {
 		inputId: () => `${id()}-input`,
+		name: () => mergedProps.name,
 		fileInputRef,
 		setFileInputRef,
 		dropzoneRef,
